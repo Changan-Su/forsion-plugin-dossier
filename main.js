@@ -143,6 +143,8 @@ const MSG = {
     status_idle: '档案 {n}',
     status_run: '检索中 · {pct}%',
     status_tip: '打开深研档案馆',
+    run_progress: '检索进度',
+    run_progress_value: '{stage} · {pct}%',
     note_report_head: '「深研档案馆」链接体检报告',
     note_report_src: '来源笔记',
     report_saved: '报告已存:{path}',
@@ -274,6 +276,8 @@ const MSG = {
     status_idle: '{n} dossiers',
     status_run: 'Researching · {pct}%',
     status_tip: 'Open Dossier',
+    run_progress: 'Research progress',
+    run_progress_value: '{stage} · {pct}%',
     note_report_head: 'Dossier link check report',
     note_report_src: 'Source note',
     report_saved: 'Report saved to {path}',
@@ -2106,9 +2110,15 @@ function mountRun(el) {
   const progCard = h('div', 'ds-card')
   const steps = h('div', 'ds-steps')
   const track = h('div', 'ds-track')
+  track.setAttribute('role', 'progressbar')
+  track.setAttribute('aria-valuemin', '0')
+  track.setAttribute('aria-valuemax', '100')
   const fill = h('div', 'ds-fill')
   track.appendChild(fill)
   const stageRow = h('div', 'ds-meta')
+  stageRow.setAttribute('role', 'status')
+  stageRow.setAttribute('aria-live', 'polite')
+  stageRow.setAttribute('aria-atomic', 'true')
   const stageEl = h('span', null, '')
   const pctEl = h('span', null, '')
   stageRow.appendChild(stageEl)
@@ -2146,6 +2156,7 @@ function mountRun(el) {
   probeHead.appendChild(recheckBtn)
   probeHead.appendChild(saveReportBtn)
   const probeList = h('div', 'ds-probe')
+  probeList.setAttribute('role', 'list')
   probeCard.appendChild(probeHead)
   probeCard.appendChild(probeList)
   wrap.appendChild(probeCard)
@@ -2165,13 +2176,19 @@ function mountRun(el) {
       const on = run.pct >= s[1]
       steps.appendChild(h('span', `ds-step${on ? ' on' : ''}`, t(s[0])))
     }
+    steps.setAttribute('aria-hidden', 'true')
+    const pct = Math.round(Math.min(100, Math.max(0, run.pct)))
+    track.setAttribute('aria-label', t('run_progress'))
+    track.setAttribute('aria-valuenow', String(pct))
     fill.style.width = `${Math.min(100, Math.max(0, run.pct))}%`
     stageEl.textContent = run.stageKey ? t(run.stageKey) : ''
-    pctEl.textContent = `${Math.round(Math.min(100, run.pct))}%`
+    pctEl.textContent = `${pct}%`
+    track.setAttribute('aria-valuetext', t('run_progress_value', { stage: stageEl.textContent || t('run_progress'), pct }))
 
     errBox.textContent = ''
     if (run.error || run.errorKey) {
       const c = h('div', 'ds-card')
+      c.setAttribute('role', 'alert')
       c.appendChild(h('div', 'ds-err', errText()))
       const r = h('div', 'ds-row')
       r.appendChild(h('span', 'ds-flex1'))
@@ -2221,6 +2238,7 @@ function mountRun(el) {
     if (run.probeError || run.probeErrorKey) probeList.appendChild(h('div', 'ds-err', probeErrText()))
     for (const p of run.probes) {
       const row = h('div', 'ds-prow')
+      row.setAttribute('role', 'listitem')
       const level = p.level || ''
       const badge = h('span', `ds-badge ${VERDICT_CLS[level] || 'unknown'}`, level ? MSG[L()][VERDICT_KEY[level]] : t('v_unchecked'))
       badge.setAttribute('title', t(level ? VERDICT_TIP[level] : 'tip_unchecked'))
